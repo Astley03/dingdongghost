@@ -1,0 +1,15 @@
+services:
+  - type: cron
+    name: dingdongghost-reminders
+    runtime: docker
+    schedule: "*/1 * * * *"
+    dockerfilePath: ./backend/Dockerfile.worker
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

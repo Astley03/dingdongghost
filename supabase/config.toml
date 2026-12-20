@@ -1,0 +1,4 @@
+project_id = "dingdongghost"
+
+[functions.reminder-worker]
+verify_jwt = false
