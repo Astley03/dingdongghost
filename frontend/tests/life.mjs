@@ -67,6 +67,15 @@ try {
       return route.fulfill({json:entry})
     }
     if (path === '/journal-draft') return route.fulfill({json:{text:'今天整理了桌面，覺得很舒服。'}})
+    if (path === '/year-review/2026') return route.fulfill({json:{
+      year:2026,display_name:'測試使用者',stats:{
+        completed_tasks:0,cancelled_tasks:0,postponements:0,created_events:0,
+        work_blocks:0,completed_blocks:0,worked_minutes:0,
+      },mood:{journal_days:0,mood_days:0,changes:0,distribution:{joyful:0,good:0,neutral:0,low:0,tired:0},
+        most_recorded:[],timeline:[]},memories:[],goals:[],
+      narration:{source:'fallback',effort:'今年還沒有足夠的努力紀錄。',mood:'今年沒有可統計的心情紀錄。'},
+    }})
+    if (path === '/year-review/2026/narration') return route.fulfill({status:503,json:{error:{code:'model_busy',message:'稍後重試'}}})
     const data = {'/me/profile':{id:owner,friend_code:'DG-TESTTEST01',display_name:'測試使用者'},
       '/me/preferences':prefs,'/tasks':[task,...created.values()],'/journal':[...journal.values()],
       '/reminder-settings':{kinds:[],lead_minutes:10,daily_at:'20:00',weekly_at:'19:00',journal_at:'21:30',weekly_day:0},
@@ -132,7 +141,24 @@ try {
     assert.equal(Math.round(first.height),Math.round(second.height),pair.join(' / ')+' equal height')
     assert.equal(second.x + second.width <= 375,true)
   }
+  await page.getByRole('button',{name:'我的年度回顧',exact:true}).click()
+  await page.getByText('測試使用者，年末好呀。').waitFor()
+  await page.getByRole('button',{name:'開始回顧',exact:true}).click()
+  await page.getByText('今年還沒有足夠的努力紀錄。').waitFor()
+  await page.getByRole('button',{name:'用 AI 編排小鬼旁白'}).click()
+  await page.getByText('目前使用內建旁白。').waitFor()
+  await page.getByRole('button',{name:'下一頁',exact:true}).click()
+  await page.getByText('今年沒有可統計的心情紀錄。').waitFor()
+  await page.getByRole('button',{name:'關閉回顧'}).click()
+  await page.clock.setFixedTime(new Date('2026-12-29T04:00:00Z'))
+  await page.getByRole('navigation').getByRole('button',{name:'行事曆'}).click()
+  await page.getByRole('navigation').getByRole('button',{name:'首頁'}).click()
+  await page.getByRole('heading',{name:'準備好看看你的年度生活回顧了嗎？'}).waitFor()
+  await page.getByRole('button',{name:'稍後查看',exact:true}).click()
+  await page.getByRole('navigation').getByRole('button',{name:'日記'}).click()
+  assert.equal(await page.getByRole('heading',{name:'準備好看看你的年度生活回顧了嗎？'}).count(),0)
   console.log('Mobile home and journal passed: compact layout, saved task completion, mood-only, backfill, draft preservation and two photo uploads.')
+  console.log('Personal year review passed: empty year, unavailable AI fallback, and seasonal invite dismissal.')
 } finally {
   await browser.close()
 }

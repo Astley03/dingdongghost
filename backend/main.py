@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from .assistant import ChatInput, Confirmation, GroqProvider, assistant_history, chat, rpc_row
 from .database import ApiError, Store
 from .lifestyle import lifestyle_router
+from .year_review import review_router
 from .models import Event, EventCreate, EventInvite, FriendCode, FriendRequest, FriendResponse, InviteResponse, Preferences, Task, TaskCreate
 
 
@@ -259,6 +260,7 @@ async def work_blocks(auth: Auth):
 
 
 app.include_router(lifestyle_router(Auth))
+app.include_router(review_router(Auth))
 
 if frontend_dist := os.getenv("FRONTEND_DIST"):
     # API routes take precedence. StaticFiles also prevents access outside the build.

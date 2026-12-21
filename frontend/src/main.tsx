@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { ApiError, api, displayTime, errorMessage, labels, loadDashboard, localTime, supabase } from './data'
+import { ApiError, api, demoMode, displayTime, errorMessage, labels, loadDashboard, localTime, supabase } from './data'
 import type { CalendarEvent, Dashboard, Friend, Invitation, Task } from './data'
 import { Calendar, Empty, PreferencesForm, Tasks } from './planner'
 import { AssistantChat } from './assistant'
@@ -10,6 +10,8 @@ import type { JournalSuggestion } from './assistant'
 import { Home } from './home'
 import { Ghost } from './ghost'
 import { Journal } from './journal'
+import { DemoApp, DemoLinks } from './demo'
+import { ReviewInvite, YearReview } from './year-review'
 import { clearLocalPush, Goals, ReminderHistory, ReminderPreferences, SeriesPanel } from './life'
 import { InstallGuide, OfflineNotice } from './install'
 import type { Save } from './planner'
@@ -92,6 +94,7 @@ function Login({ client, initialError }: { client: SupabaseClient; initialError:
       {!register && !reset && <button disabled={busy} onClick={() => {setReset(true);setNotice('');setError('')}}>忘記密碼</button>}
     </div>
     <InstallGuide />
+    <DemoLinks />
   </main>
 }
 
@@ -241,7 +244,7 @@ function Social({ data, zone, save, search, activeId }: {
   </section>
 }
 
-const tabs = { home: '首頁', tasks: '待辦', events: '行事曆', assistant: '助理', journal: '日記', social: '好友', inbox: '通知', me: '我的' } as const
+const tabs = { home: '首頁', tasks: '待辦', events: '行事曆', assistant: '助理', journal: '日記', social: '好友', inbox: '通知', me: '我的', review: '年度回顧' } as const
 type Tab = keyof typeof tabs
 const primary = ['home','events','assistant','journal','me'] as const
 const tabIcons = {home:'⌂',events:'▦',assistant:'✦',journal:'♡',me:'◯'}
@@ -424,6 +427,8 @@ function Workspace({ session, client }: { session: Session; client: SupabaseClie
       {data && <fieldset className="workspace" disabled={busy}>
         {!data.preferences.onboarded ? <PreferencesForm value={data.preferences} save={save} first /> :
           <>
+            {(tab === 'home' || tab === 'journal') &&
+              <ReviewInvite owner={data.profile.id} zone={zone} open={() => navigate('review')} />}
             {tab === 'home' && <Home data={data} zone={zone} save={save}
               openCalendar={(day,item) => navigate('events',false,item,{day})}
               openTasks={(id,fresh) => navigate('tasks',fresh,id)}
@@ -442,8 +447,14 @@ function Workspace({ session, client }: { session: Session; client: SupabaseClie
             {tab === 'assistant' && <AssistantChat key={jump.count} token={token} zone={zone} name={data.preferences.assistant_name}
               refreshDashboard={refresh} initialMessage={jump.message} focusTaskId={jump.focusTaskId}
               openJournal={journalDraft => navigate('journal',false,'',{journalDraft})} />}
-            {tab === 'journal' && <Journal key={jump.count} token={token} client={client} owner={data.profile.id}
-              zone={zone} initialDay={jump.day} suggestion={jump.journalDraft} />}
+            {tab === 'journal' && <>
+              <button className="section-shortcut" onClick={() => navigate('review')}>我的年度回顧</button>
+              <Journal key={jump.count} token={token} client={client} owner={data.profile.id}
+                zone={zone} initialDay={jump.day} suggestion={jump.journalDraft} />
+            </>}
+            {tab === 'review' && <YearReview token={token} client={client} initialYear={Number(localTime(new Date(), zone).slice(0, 4))}
+              assistant={data.preferences.assistant_name} onBack={() => navigate('journal')}
+              onGoals={() => navigate('me', false, 'annual-goals')} />}
             {tab === 'social' && <Social data={data} zone={zone} save={save} activeId={jump.activeId}
               search={code => api(token, '/friends/search?' + new URLSearchParams({ code }))} />}
             {tab === 'inbox' && <section>
@@ -489,7 +500,14 @@ function Workspace({ session, client }: { session: Session; client: SupabaseClie
               </section>
               <InstallGuide />
               <ReminderPreferences token={token} zone={zone} owner={data.profile.id} />
-              <Goals token={token} zone={zone} />
+              <div id="annual-goals" ref={element => {
+                if (element && jump.activeId === 'annual-goals') requestAnimationFrame(() => element.scrollIntoView({ block: 'start' }))
+              }}>
+                <Goals token={token} zone={zone} />
+              </div>
+              <section className="panel"><h3>年度回顧</h3>
+                <button onClick={() => navigate('review')}>我的年度回顧</button><DemoLinks />
+              </section>
               <section className="panel"><h3>操作紀錄</h3>
                 {!data.activity.length && <Empty>目前沒有操作紀錄。</Empty>}
                 {data.activity.map(activity => <div className="entry" key={activity.id}>
@@ -511,7 +529,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(<>
   <OfflineNotice />
-  {supabase ? <AuthenticatedApp client={supabase} /> : <main className="auth panel">
+  {demoMode === 'review' || demoMode === 'life' ? <DemoApp mode={demoMode} />
+    : supabase ? <AuthenticatedApp client={supabase} /> : <main className="auth panel">
     <Mascot /><h1>貼心鬼</h1><p role="alert">尚未設定 Supabase。請依 README 設定前端環境變數。</p>
   </main>}
 </>,

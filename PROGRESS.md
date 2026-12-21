@@ -1,10 +1,19 @@
 # DingDongGhost 開發進度
 
+## 年度回顧與 2026 生活 Demo
+
+- 已實作五張回顧卡、帳號時區年度統計、心情分布與日期序列、可選擇顯示的私人片段與文字匯出、年度目標與期許入口。使用既有 Supabase 表格與 RLS，無需資料庫 migration。
+- 獨立 `year_review_v1` Prompt 由 AI 選擇符合資料的結構化旁白。未指定 AI、格式或事實不符、服務錯誤及資料不足時，可用內建旁白完整閱讀。
+- 同一份唯讀 Fixture 支援回顧和生活 Demo。可免登入預覽及重置展示。包含 67 待辦、35 行程、20 工作時段、8 週期、50 日記、10 示範照片、5 目標和 278 操作紀錄。
+- 已通過 Python 52 項、三套 PostgreSQL 劇本、TypeScript／Vite 正式建置、WebKit 375px Demo 與 PWA 驗證，以及既有 Chromium 日曆、助理、待辦和日記回歸。測試使用模擬的 Groq 回應。
+- 變更將由既有 Render 免費服務重新部署。重新部署後再驗證固定網址、兩個免登入入口與個人回顧保護。
+
 ## iPhone 固定網址與免費提醒排程
 
-- 已準備 Render 免費服務的部署原始碼。Supabase Edge Function 與每分鐘排程共用既有提醒佇列、租約和多裝置發送紀錄。
+- 已從私有 GitHub 儲存庫將 `29ff53d` 部署至 Render 免費主機的新加坡區域。固定網址為 `https://dingdongghost.onrender.com/`。Supabase 已更新正式站的預設登入轉址及重設密碼轉址。
+- Supabase Edge Function 與每分鐘排程共用既有提醒佇列、租約和多裝置發送紀錄。雲端 Cron 確認有觸發函式並收到 HTTP 200，一輪處理四筆工作且無工作層級錯誤。
 - Deno 型別檢查通過。以本機模擬推播供應商驗證權杖拒絕、Web Push 加密、避免重送、限流重試與無裝置狀態。Python 47 項測試與 PostgreSQL 三套 SQL 測試皆通過，包含行程開始前 30 分鐘的領取時間。
-- 正式網址及雲端排程待部署。真正的 iPhone 鎖屏通知仍須從正式網址安裝後驗收。
+- 正式首頁、健康檢查、PWA 安裝清單及 Service Worker 回傳 200。未登入的待辦及推播設定 API 回傳 401。部署驗證未呼叫 Groq。使用者已確認 iPhone 收到測試推播，實際行程的到點推播待驗收。
 
 ## 固定行程與基本作息
 

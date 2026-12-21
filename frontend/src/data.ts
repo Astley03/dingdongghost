@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 
 const { VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_API_URL } = import.meta.env
-export const supabase = VITE_SUPABASE_URL && VITE_SUPABASE_PUBLISHABLE_KEY
+export const demoMode = new URLSearchParams(window.location.search).get('demo')
+export const supabase = demoMode !== 'review' && demoMode !== 'life' && VITE_SUPABASE_URL && VITE_SUPABASE_PUBLISHABLE_KEY
   ? createClient(VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY)
   : null
 
@@ -84,7 +85,7 @@ export async function api<T>(token: string, path: string, method = 'GET', body?:
   try {
     response = await fetch((VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '') + path, {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined && { 'Content-Type': 'application/json' }) },
+      headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': 'application/json' }) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     })
